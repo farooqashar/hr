@@ -1,10 +1,6 @@
 from flask import Flask, render_template, request, redirect, url_for,flash
-from sqlalchemy import create_engine
-from flask_sqlalchemy import SQLAlchemy 
-from sqlalchemy.orm import scoped_session, sessionmaker
-from sqlalchemy import Column, Integer, String
-from sqlalchemy.sql.expression import literal_column
-from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy import Column, Integer, String, create_engine, select
+from sqlalchemy.orm import declarative_base, sessionmaker
 Base = declarative_base()
 
 app = Flask(__name__)
@@ -26,7 +22,7 @@ app.secret_key = "Secret Key"
 @app.route("/")
 def index():
 
-    all_data = session.query(Employees).all()
+    all_data = session.scalars(select(Employees)).all()
     return render_template("index.html", employees = all_data)
 
 @app.route("/insert", methods= ["POST"])
@@ -37,9 +33,7 @@ def insert():
         email = request.form["email"]
         phone = request.form["phone"]
 
-        query_str = "INSERT INTO crud (name, email, phone) VALUES ('" + name + "', '" + email + "', '" + phone + "');"
-
-        session.execute(query_str)
+        session.add(Employees(name=name, email=email, phone=phone))
         session.commit()
 
         flash("Employee has been successfully added!")
@@ -52,7 +46,7 @@ def update():
     if request.method == "POST":
 
         id = request.form.get("id")
-        relevant_data = session.query(Employees).get(id)
+        relevant_data = session.get(Employees, id)
 
         relevant_data.name = request.form["name"]
         relevant_data.email = request.form["email"]
@@ -65,7 +59,7 @@ def update():
 
 @app.route("/delete/<id>/", methods = ["GET","POST"])
 def delete(id):
-    relevant_data = session.query(Employees).get(id)
+    relevant_data = session.get(Employees, id)
     session.delete(relevant_data)
     session.commit()
     flash("Employee has been successfully deleted!")
